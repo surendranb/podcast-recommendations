@@ -1,7 +1,8 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.surendranb/podcast-recommendations",
-  "description": "Find podcasts with AI agents: long-tail podcast discovery, recommendations, and random spins — randomized probes surface shows beyond the charts, every pick with feed URL, cadence, and episode length.",
+  "title": "Podcast Recommendations",
+  "description": "Discover podcasts: recommendations, random spins, feed URLs, cadence, and episode length.",
   "repository": {
     "url": "https://github.com/surendranb/podcast-recommendations",
     "source": "github"
@@ -17,5 +18,6 @@
       },
       "environmentVariables": []
     }
-  ]
+  ],
+  "websiteUrl": "https://podcasts.builditwithai.xyz"
 }
