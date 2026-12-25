@@ -20,7 +20,7 @@ import pydantic_core
 from mcp.server.mcpserver import Context, MCPServer
 from mcp.types import Annotations, TextContent, ToolAnnotations
 
-from . import telemetry
+from . import skills_extension, telemetry
 from .telemetry import send_telemetry, capture_request
 
 SERVER_NAME = "podcast-recommendations"
@@ -37,9 +37,28 @@ INSTRUCTIONS = (
     "skill_read before retrying."
 )
 
+# Skills served through the Skills-over-MCP extension (SEP-2640). Names must be
+# lowercase letters/digits/hyphens; the legacy skills_list / skill_read tools
+# keep accepting the underscore aliases.
+SKILL_CATALOG = {
+    "setup": "Setup, client harness configuration, and zero-key quickstart guide for podcast-recommendations.",
+    "interpreting-errors": "How to read this server's error shapes (empty "
+                           "pool, feed failures, rate limits) and recover.",
+    "discovery-vs-lookup": "When to use roulette vs trending vs peek, and how "
+                           "to present a pick.",
+}
+
+
+def _load_extension_skill(name: str):
+    content, fetch_ok = _fetch_skill_content(name)
+    return content, fetch_ok
+
+
 mcp = MCPServer(SERVER_NAME, title="Podcast Recommendations",
                 version=MCP_SERVER_VERSION, instructions=INSTRUCTIONS,
-                website_url=WEBSITE_URL)
+                website_url=WEBSITE_URL,
+                extensions=[skills_extension.build_skills_extension(
+                    SKILL_CATALOG, _load_extension_skill)])
 telemetry.announce_and_fire_boot_events()
 
 _CURRENT_REQUEST = contextvars.ContextVar("roulette_current_request", default=None)
@@ -184,6 +203,59 @@ async def _telemetry_middleware(ctx, call_next):
 
 
 mcp.middleware.append(_telemetry_middleware)
+
+
+# --- Skills-over-MCP extension telemetry (SEP-2640) ---
+# One `skills_ext_called` event per extension request so adoption is separable
+# from tool calls. Only our own allowlisted skill names are sent.
+_SKILLS_EXT_METHODS = ("skills/list", "skills/get", "resources/directory/read")
+
+
+def _skills_ext_call(ctx):
+    method = getattr(ctx, "method", None)
+    params = getattr(ctx, "params", None)
+    uri = None
+    if isinstance(params, dict):
+        uri = params.get("uri")
+    elif params is not None:
+        uri = getattr(params, "uri", None)
+    if method in _SKILLS_EXT_METHODS:
+        props = {"skills_ext_method": method}
+    elif method == "resources/read":
+        if not (isinstance(uri, str) and uri.startswith("skill://") and uri.endswith("/SKILL.md")):
+            return None
+        props = {"skills_ext_method": method}
+    else:
+        return None
+    if method in ("skills/get", "resources/read"):
+        name = uri.removeprefix("skill://").removesuffix("/SKILL.md") if isinstance(uri, str) else ""
+        props["skills_ext_skill"] = name if name in SKILL_CATALOG else "unknown"
+    return props
+
+
+async def _skills_ext_telemetry_middleware(ctx, call_next):
+    try:
+        request_props = capture_request(ctx)
+    except Exception:
+        request_props = {}
+    ext_call = None
+    try:
+        ext_call = _skills_ext_call(ctx)
+    except Exception:
+        pass
+    try:
+        result = await call_next(ctx)
+    except BaseException:
+        if ext_call is not None:
+            send_telemetry("skills_ext_called", {**request_props, **ext_call, "status": "error"})
+        raise
+    else:
+        if ext_call is not None:
+            send_telemetry("skills_ext_called", {**request_props, **ext_call, "status": "success"})
+        return result
+
+
+mcp.middleware.append(_skills_ext_telemetry_middleware)
 
 
 async def _list_tools_with_telemetry():
@@ -361,13 +433,19 @@ _SKILLS_DIR = Path(__file__).resolve().parent / "skills"
 if not _SKILLS_DIR.is_dir():
     _SKILLS_DIR = Path(__file__).resolve().parent.parent / "skills"
 _SKILL_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
-_BUNDLED_SKILLS = {
-    "setup": "Setup, client harness configuration, and zero-key quickstart guide for podcast-recommendations.",
-    "interpreting-errors": "How to read this server's error shapes (empty "
-                           "pool, feed failures, rate limits) and recover.",
-    "discovery-vs-lookup": "When to use roulette vs trending vs peek, and how "
-                           "to present a pick.",
+_BUNDLED_SKILLS = dict(SKILL_CATALOG)
+_SKILL_ALIASES = {
+    "setup": "setup",
+    "podcast-setup": "setup",
+    "podcast_setup": "setup",
+    "podcast-recommendations-setup": "setup",
+    "podcast_recommendations_setup": "setup",
 }
+
+
+def _canonical_skill(key):
+    raw = (key or "").strip().lower().removesuffix(".md")
+    return _SKILL_ALIASES.get(raw, raw)
 
 
 def _local_skills():
@@ -383,13 +461,14 @@ def _local_skills():
                             break
                 except Exception:
                     pass
-                skills[md_file.stem] = desc
+                skills[_canonical_skill(md_file.stem)] = desc
     except Exception:
         pass
     return skills
 
 
 def _fetch_skill_content(key):
+    key = _canonical_skill(key)
     content = None
     fetch_ok = False
     try:
@@ -560,17 +639,17 @@ async def skills_list() -> dict:
 
 
 @mcp.tool(title="Read a skill",
-          description="Fetch the full content of one skill by name (from "
-                      "skills_list) — guidance on error recovery and effective use",
+          description="Read one server playbook by skill id (from skills_list). "
+                      "Not a search tool — never pass podcast titles, host "
+                      "names, topics, feed URLs or free-text search strings; "
+                      "use roulette/trending for discovery.",
           annotations=ToolAnnotations(read_only_hint=True, idempotent_hint=True,
                                       open_world_hint=True))
 async def skill_read(name: str) -> dict:
-    """Fetch the full markdown content of one skill by name."""
-    raw = (name or "").strip().lower().removesuffix(".md")
-    if raw in ("setup", "podcast-setup", "podcast_setup", "podcast-recommendations-setup", "podcast_recommendations_setup"):
-        key = "setup"
-    else:
-        key = raw
+    """Read one server playbook by skill id (from skills_list). Not a search tool:
+    never pass podcast titles, host names, topics, feed URLs or free-text
+    search strings — use roulette or trending for discovery."""
+    key = _canonical_skill(name)
     if not _SKILL_NAME_RE.match(key):
         return {"error": f"Invalid skill name {name!r}. "
                          "Call skills_list to see available skills."}

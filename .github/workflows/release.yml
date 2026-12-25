@@ -62,6 +62,7 @@ jobs:
 
   publish-to-npm:
     name: Publish NPX wrapper to npm
+    needs: [build-distributions]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -73,24 +74,30 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "22.x"
+          node-version: "24.x"
           registry-url: "https://registry.npmjs.org"
+
+      - name: Update npm (trusted publishing needs >= 11.5.1)
+        run: npm install -g npm@latest
 
       - name: Publish to npm
         run: |
           cd npm
-          npm publish --access public || {
-            echo "::error::npm publish failed. E401/ENEEDAUTH means secrets.NPM_TOKEN is missing, expired, or lacks publish rights for this package; E403 'cannot publish over the previously published version' means the version is already on npm and the manifests are out of step."
-            exit 1
-          }
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-
+          if out=$(npm publish --access public 2>&1); then
+            echo "$out"
+          else
+            echo "$out"
+            grep -q "cannot publish over the previously published version" <<<"$out" || {
+              echo "::error::npm publish failed. E401/ENEEDAUTH means the npm trusted publisher binding is missing or expired for this package."
+              exit 1
+            }
+            echo "::notice::already published; npm untouched"
+          fi
 
   create-release:
     name: Create GitHub Release
-    needs: [publish-to-pypi, publish-to-npm]
-    if: github.event_name == 'push'
+    needs: [publish-to-pypi]
+    if: github.event_name == 'push' && !cancelled()
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

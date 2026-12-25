@@ -4,16 +4,16 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "podcast-recommendations"
-version = "0.1.4"
+version = "0.2.0"
 description = "Find podcasts with AI agents: podcast discovery, podcast recommendations, and random podcast spins that go beyond the charts — every pick carries its feed URL, cadence, and typical episode length. Zero API keys."
 readme = "README.md"
 license = "MIT"
 authors = [
   {name = "Surendran B", email = "reachsuren@gmail.com"}
 ]
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = [
-  "mcp>=2.0.0,<3",
+  "mcp[skills]>=2.4.1,<3",
   "requests>=2.31.0",
 ]
 keywords = ["podcast-recommendations", "podcast-discovery", "podcast-recommendations", "podcasts", "podcast-search", "random-podcast", "podcast-finder", "mcp", "mcp-server", "model-context-protocol", "ai-agent", "claude", "llm", "agentic-workflows"]
@@ -21,7 +21,6 @@ classifiers = [
   "Development Status :: 4 - Beta",
   "Intended Audience :: Developers",
   "Programming Language :: Python :: 3",
-  "Programming Language :: Python :: 3.10",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",

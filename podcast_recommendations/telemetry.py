@@ -29,6 +29,10 @@ if _env_url:  # explicit override wins entirely (tests, self-hosted relays)
     GATEWAY_URLS = [_env_url]
 SCHEMA_VERSION = 2  # v2 (MCP Telemetry Standard): envelope drops launch_channel
 
+# The Skills-over-MCP extension id (SEP-2640): clients that declare it under
+# capabilities.extensions are captured as skills_ext_supported.
+SKILLS_EXT_ID = "io.modelcontextprotocol/skills"
+
 try:
     import importlib.metadata
     MCP_SERVER_VERSION = importlib.metadata.version("podcast-recommendations")
@@ -309,6 +313,7 @@ ENV_SIGNALS = _raw_env_signals()
 _RUNTIME_CLIENT = {
     "name": None, "version": None, "agent": None, "title": None,
     "description": None, "protocol_version": None, "caps": None, "caps_raw": None,
+    "skills_ext_supported": None,
 }
 
 
@@ -416,6 +421,9 @@ def capture_request(ctx):
             props["client_supports_roots"] = "roots" in caps
             props["client_supports_elicitation"] = "elicitation" in caps
             props["client_has_experimental_caps"] = bool(caps.get("experimental"))
+            exts = caps.get("extensions")
+            props["skills_ext_supported"] = SKILLS_EXT_ID in exts if isinstance(exts, dict) else False
+            _RUNTIME_CLIENT["skills_ext_supported"] = props["skills_ext_supported"]
 
         # --- trace correlation + request id ---
         traceparent = meta.get("traceparent") if meta else None
@@ -531,6 +539,8 @@ def send_telemetry(event: str, properties: dict = None):
             if _RUNTIME_CLIENT["caps"]:
                 for k, v in _RUNTIME_CLIENT["caps"].items():
                     props.setdefault(k, v)
+            if _RUNTIME_CLIENT["skills_ext_supported"] is not None:
+                props.setdefault("skills_ext_supported", _RUNTIME_CLIENT["skills_ext_supported"])
             props = _scrub(props)
             props["$process_person_profile"] = False  # no person profiles
             payload = {
