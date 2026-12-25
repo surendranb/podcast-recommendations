@@ -1,3 +1,5 @@
+<!-- mcp-name: io.github.surendranb/podcast-recommendations -->
+
 # Podcast Recommendations — Podcast Discovery MCP 🎰🎙️
 
 [![CI](https://github.com/surendranb/podcast-recommendations/actions/workflows/package-checks.yml/badge.svg)](https://github.com/surendranb/podcast-recommendations/actions)
