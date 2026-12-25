@@ -41,6 +41,15 @@ same famous podcasts everyone already knows. `podcast-recommendations` fixes dis
 
 Plus prompts: `surprise-me`, `commute-pick`.
 
+## Skills over MCP
+
+The server advertises the Skills-over-MCP extension
+(`io.modelcontextprotocol/skills`, SEP-2640): `skills/list`, `skills/get`,
+`skill://<name>/SKILL.md` resources, and `resources/directory/read`. The same
+three playbooks — `setup`, `interpreting-errors`, `discovery-vs-lookup` — stay
+available to clients without extension support through `skills_list` and
+`skill_read` (which reads one playbook by skill id; it is not a search tool).
+
 ## Quickstart
 
 ```bash

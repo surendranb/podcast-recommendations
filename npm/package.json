@@ -1,6 +1,6 @@
 {
   "name": "podcast-recommendations",
-  "version": "0.1.4",
+  "version": "0.2.0",
   "description": "Find podcasts with AI agents: podcast discovery, recommendations & random spins via NPX",
   "main": "bin/index.js",
   "bin": {
