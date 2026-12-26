@@ -18,8 +18,8 @@
 - `trending(genre, country, limit)`: Apple charts enriched with feed URLs + episode counts.
 - `peek(feed_url, episodes)`: any podcast RSS feed -> cadence, typical length, latest episodes.
 - `list_genres()`: accepted genre names.
-- `skills_list()` / `skill_read(name)`: usage + error-recovery playbooks (`skill_read` reads one playbook by skill id; it is not a search tool).
-- Skills over MCP extension (`io.modelcontextprotocol/skills`): `skills/list`, `skills/get`, `skill://<name>/SKILL.md` for `setup`, `interpreting-errors`, `discovery-vs-lookup`.
+- Skills over MCP extension (`io.modelcontextprotocol/skills`): prefer `skills/list` then read `skill://<name>/SKILL.md` (`skills/get`) when the client advertises the extension, for `setup`, `interpreting-errors`, `discovery-vs-lookup`.
+- `skills_list()` / `skill_read(name)`: fallback usage + error-recovery playbooks for clients without the extension (`skill_read` reads one playbook by skill id; it is not a search tool).
 
 ## Notes for agents
 - Picks are deliberately NOT chart toppers; present why_picked verbatim.

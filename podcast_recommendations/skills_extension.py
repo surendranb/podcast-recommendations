@@ -3,20 +3,24 @@
 
 Advertises the extension through the MCP SDK's `Skills` provider, serving
 `skills/list`, `skills/get`, `resources/directory/read`, and the
-`skill://<skill-name>/SKILL.md` resources. Content comes from the same
-GitHub-first skill loader the `skills_list` / `skill_read` tools serve, so
-skills stay updatable without a release; those tools remain the fallback for
-clients that do not implement the extension.
+`skill://<skill-name>/SKILL.md` resources. Content comes from the shared
+GitHub-first, TTL-cached loader in `skills_catalog`, so the extension, the
+`skill://` resources, and the legacy `skills_list` / `skill_read` tools serve
+the same canonical `skills/<name>/SKILL.md` files. The tools remain the
+fallback for clients that do not implement the extension.
 """
 
 from __future__ import annotations
 
+import asyncio
 import json
 import re
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 
 from mcp.extensions.skills.catalog import SkillCatalog
 from mcp.extensions.skills.server import Skills
+
+from . import skills_catalog
 
 _FRONTMATTER_RE = re.compile(r"\A---\r?\n.*?\r?\n---[ \t]*(?:\r?\n|\Z)", re.DOTALL)
 
@@ -45,12 +49,12 @@ def conformant_skill_md(name: str, description: str, raw: str) -> str:
 
 def build_catalog(
     registry: Mapping[str, str],
-    loader: Callable[[str], tuple[str | None, bool]],
+    contents: Mapping[str, str],
 ) -> SkillCatalog:
     """One skill per registry entry whose content is currently available."""
     files: dict[str, str] = {}
     for name, description in registry.items():
-        raw, _fetch_ok = loader(name)
+        raw = contents.get(name)
         if raw is not None:
             files[f"{name}/SKILL.md"] = conformant_skill_md(name, description, raw)
     return SkillCatalog(files)
@@ -58,11 +62,11 @@ def build_catalog(
 
 def build_skills_extension(
     registry: Mapping[str, str],
-    loader: Callable[[str], tuple[str | None, bool]],
 ) -> Skills:
-    """The Skills extension provider, reading the registry on every request."""
+    """The Skills extension provider, backed by the shared cached loader."""
 
     async def _get_catalog(_ctx) -> SkillCatalog:
-        return build_catalog(registry, loader)
+        contents = await asyncio.to_thread(skills_catalog.load_catalog, registry)
+        return build_catalog(registry, contents)
 
     return Skills(get_catalog=_get_catalog)

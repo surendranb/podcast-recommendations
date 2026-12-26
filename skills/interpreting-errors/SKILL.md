@@ -1,4 +1,5 @@
 ---
+name: interpreting-errors
 description: How to read this server's error shapes (empty pool, feed failures, genre misses) and recover.
 ---
 

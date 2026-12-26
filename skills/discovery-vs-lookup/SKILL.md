@@ -1,4 +1,5 @@
 ---
+name: discovery-vs-lookup
 description: When to use roulette vs trending vs peek, and how to present a pick.
 ---
 

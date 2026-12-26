@@ -12,12 +12,21 @@ import asyncio
 import json
 import time
 
+import pytest
 from mcp.client.client import Client
 from mcp.extensions.skills.client import SkillsClientExtension
 from mcp.types import Implementation
 
 from podcast_recommendations import server
+from podcast_recommendations import skills_catalog
 from podcast_recommendations import telemetry as t
+
+
+@pytest.fixture(autouse=True)
+def _clear_skill_cache():
+    skills_catalog.clear_cache()
+    yield
+    skills_catalog.clear_cache()
 
 EXPECTED_SKILLS = {"setup", "interpreting-errors", "discovery-vs-lookup"}
 
