@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "pod": {
+      "command": "uvx",
+      "args": ["podcast-recommendations==0.2.0"]
+    }
+  }
+}
