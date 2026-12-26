@@ -45,10 +45,16 @@ Plus prompts: `surprise-me`, `commute-pick`.
 
 The server advertises the Skills-over-MCP extension
 (`io.modelcontextprotocol/skills`, SEP-2640): `skills/list`, `skills/get`,
-`skill://<name>/SKILL.md` resources, and `resources/directory/read`. The same
-three playbooks — `setup`, `interpreting-errors`, `discovery-vs-lookup` — stay
-available to clients without extension support through `skills_list` and
-`skill_read` (which reads one playbook by skill id; it is not a search tool).
+`skill://<name>/SKILL.md` resources, and `resources/directory/read`. Clients
+that advertise the extension should use it (`skills/list` → read
+`skill://<name>/SKILL.md`). The same three playbooks — `setup`,
+`interpreting-errors`, `discovery-vs-lookup` — stay available to clients
+without extension support through the fallback `skills_list` and `skill_read`
+tools (`skill_read` reads one playbook by skill id; it is not a search tool).
+
+Skill content lives at canonical `skills/<name>/SKILL.md` paths in this repo,
+fetched from GitHub concurrently and cached for 5 minutes. The bundled copies
+are used only when GitHub is unreachable or slow.
 
 ## Quickstart
 

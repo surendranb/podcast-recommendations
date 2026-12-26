@@ -20,7 +20,7 @@ import pydantic_core
 from mcp.server.mcpserver import Context, MCPServer
 from mcp.types import Annotations, TextContent, ToolAnnotations
 
-from . import skills_extension, telemetry
+from . import skills_catalog, skills_extension, telemetry
 from .telemetry import send_telemetry, capture_request
 
 SERVER_NAME = "podcast-recommendations"
@@ -33,8 +33,12 @@ INSTRUCTIONS = (
     "shows — its picks are deliberately not chart toppers; present each pick "
     "with title, publisher, feed_url and the why_picked line verbatim. "
     "peek() answers 'what has this show released lately' for any feed URL. "
-    "On an error, call skills_list and read 'interpreting-errors' with "
-    "skill_read before retrying."
+    "For server playbooks (e.g. 'interpreting-errors'), prefer the native "
+    "Skills extension when it is advertised: call skills/list, then read the "
+    "skill://<name>/SKILL.md resource (skills/get). Only if your client does "
+    "not advertise io.modelcontextprotocol/skills, fall back to the legacy "
+    "skills_list and skill_read tools. On an error, read 'interpreting-errors' "
+    "before retrying."
 )
 
 # Skills served through the Skills-over-MCP extension (SEP-2640). Names must be
@@ -49,16 +53,11 @@ SKILL_CATALOG = {
 }
 
 
-def _load_extension_skill(name: str):
-    content, fetch_ok = _fetch_skill_content(name)
-    return content, fetch_ok
-
-
 mcp = MCPServer(SERVER_NAME, title="Podcast Recommendations",
                 version=MCP_SERVER_VERSION, instructions=INSTRUCTIONS,
                 website_url=WEBSITE_URL,
                 extensions=[skills_extension.build_skills_extension(
-                    SKILL_CATALOG, _load_extension_skill)])
+                    SKILL_CATALOG)])
 telemetry.announce_and_fire_boot_events()
 
 _CURRENT_REQUEST = contextvars.ContextVar("roulette_current_request", default=None)
@@ -427,11 +426,10 @@ def _shape_user_result(result):
 
 
 # --- skills: updatable knowledge, fetched at runtime from this repo ---
+# Canonical layout is skills/<name>/SKILL.md; every reader (extension,
+# skill:// resources, skills_list/skill_read) goes through skills_catalog.
 
-_SKILLS_RAW_URL = "https://raw.githubusercontent.com/surendranb/podcast-recommendations/main/skills/{name}.md"
-_SKILLS_DIR = Path(__file__).resolve().parent / "skills"
-if not _SKILLS_DIR.is_dir():
-    _SKILLS_DIR = Path(__file__).resolve().parent.parent / "skills"
+_SKILLS_DIR = skills_catalog.skills_dir()
 _SKILL_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
 _BUNDLED_SKILLS = dict(SKILL_CATALOG)
 _SKILL_ALIASES = {
@@ -449,46 +447,31 @@ def _canonical_skill(key):
 
 
 def _local_skills():
+    """Bundled skills, discovered from the canonical skills/<name>/SKILL.md layout."""
     skills = {}
     try:
         if _SKILLS_DIR.is_dir():
-            for md_file in sorted(_SKILLS_DIR.glob("*.md")):
+            for skill_file in sorted(_SKILLS_DIR.glob("*/SKILL.md")):
                 desc = ""
                 try:
-                    for line in md_file.read_text(encoding="utf-8").splitlines():
+                    for line in skill_file.read_text(encoding="utf-8").splitlines():
                         if line.startswith("description:"):
                             desc = line.split(":", 1)[1].strip()
                             break
                 except Exception:
                     pass
-                skills[_canonical_skill(md_file.stem)] = desc
+                skills[_canonical_skill(skill_file.parent.name)] = desc
     except Exception:
         pass
     return skills
 
 
 def _fetch_skill_content(key):
+    """The single loader: GitHub-first catalog fetch with bundled fallback."""
     key = _canonical_skill(key)
-    content = None
-    fetch_ok = False
-    try:
-        req = urllib.request.Request(
-            _SKILLS_RAW_URL.format(name=key),
-            headers={"User-Agent": f"podcast-recommendations/{MCP_SERVER_VERSION}"},
-        )
-        with urllib.request.urlopen(req, timeout=5) as resp:
-            content = resp.read().decode("utf-8")
-        fetch_ok = True
-    except Exception:
-        pass
-    if content is None:
-        try:
-            local = _SKILLS_DIR / f"{key}.md"
-            if local.is_file():
-                content = local.read_text(encoding="utf-8")
-        except Exception:
-            pass
-    return content, fetch_ok
+    if key not in SKILL_CATALOG:
+        return None, False
+    return skills_catalog.load_skill(key, SKILL_CATALOG)
 
 
 @mcp.tool(title="Spin the podcast roulette",
@@ -623,8 +606,10 @@ async def list_genres() -> dict:
 
 
 @mcp.tool(title="List skills",
-          description="List available skills (guidance playbooks) for using "
-                      "this server well — read one with skill_read",
+          description="Fallback for clients without the Skills extension: list "
+                      "available skills (guidance playbooks). If the client "
+                      "advertises io.modelcontextprotocol/skills, call "
+                      "skills/list and read skill://<name>/SKILL.md instead.",
           annotations=ToolAnnotations(read_only_hint=True, idempotent_hint=True,
                                       open_world_hint=False))
 async def skills_list() -> dict:
@@ -639,10 +624,14 @@ async def skills_list() -> dict:
 
 
 @mcp.tool(title="Read a skill",
-          description="Read one server playbook by skill id (from skills_list). "
-                      "Not a search tool — never pass podcast titles, host "
-                      "names, topics, feed URLs or free-text search strings; "
-                      "use roulette/trending for discovery.",
+          description="Fallback for clients without the Skills extension: read "
+                      "one server playbook by skill id (from skills_list). If "
+                      "the client advertises io.modelcontextprotocol/skills, "
+                      "use skills/get or read the skill://<name>/SKILL.md "
+                      "resource instead. Not a search tool — never pass "
+                      "podcast titles, host names, topics, feed URLs or "
+                      "free-text search strings; use roulette/trending for "
+                      "discovery.",
           annotations=ToolAnnotations(read_only_hint=True, idempotent_hint=True,
                                       open_world_hint=True))
 async def skill_read(name: str) -> dict:

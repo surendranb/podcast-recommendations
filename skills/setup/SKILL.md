@@ -1,4 +1,5 @@
 ---
+name: setup
 description: Setup, client harness configuration, and zero-key quickstart guide for podcast-recommendations.
 ---
 
@@ -75,8 +76,7 @@ uvx podcast-recommendations
    Inspects recent episodes directly from the RSS feed, returning publication cadence and episode lengths.
 4. **`list_genres()`**:
    Lists accepted genre names and chart IDs.
-5. **`skills_list()` / `skill_read(name="discovery-vs-lookup")`**:
-   Guidance on presenting picks (why_picked, feed_url, commute fit) and interpreting errors.
+5. **Skills**: with the Skills extension advertised, call `skills/list` and read `skill://discovery-vs-lookup/SKILL.md`; otherwise use the fallback `skills_list()` / `skill_read(name="discovery-vs-lookup")` tools. Guidance on presenting picks (why_picked, feed_url, commute fit) and interpreting errors.
 
 ---
 
@@ -85,4 +85,4 @@ uvx podcast-recommendations
 - **Empty Candidate Pool**: If `roulette` returns "No shows survived the filters", loosen filters by lowering `min_episodes` or setting `allow_explicit=True`.
 - **Feed URL vs Store URL**: `peek` requires the direct RSS `feed_url` (returned by roulette/trending), not an iTunes store page URL.
 - **Update Verification**: Call `check_for_updates()` to check PyPI for newer versions and upgrade commands.
-- **Dynamic Skills**: Call `skill_read(name='interpreting-errors')` for detailed error code guidance.
+- **Dynamic Skills**: Read `skill://interpreting-errors/SKILL.md` via the Skills extension when available, else call `skill_read(name='interpreting-errors')`, for detailed error code guidance.
