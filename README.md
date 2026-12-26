@@ -61,6 +61,16 @@ uvx podcast-recommendations
 npx -y podcast-recommendations
 ```
 
+### Antigravity
+
+Install as an Antigravity plugin (bundles the MCP server via `mcp_config.json` — zero API keys):
+
+```bash
+agy plugin install https://github.com/surendranb/podcast-recommendations
+```
+
+The plugin manifest lives at `.antigravity-plugin/plugin.json`; the bundled server runs `uvx podcast-recommendations==0.2.0` and needs no configuration.
+
 ## Example
 
 ```

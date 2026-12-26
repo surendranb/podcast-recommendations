@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="Podcast Recommendations">
+  <defs>
+    <linearGradient id="bg" x1="32" y1="24" x2="224" y2="232" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#4338CA"/>
+      <stop offset="0.55" stop-color="#9333EA"/>
+      <stop offset="1" stop-color="#EC4899"/>
+    </linearGradient>
+  </defs>
+  <rect x="24" y="24" width="208" height="208" rx="52" fill="url(#bg)"/>
+  <g fill="none" stroke="#FFFFFF" stroke-width="12" stroke-linecap="round">
+    <path d="M86 116a42 42 0 0 0 84 0"/>
+    <path d="M128 164v26"/>
+    <path d="M106 190h44"/>
+  </g>
+  <rect x="104" y="62" width="48" height="82" rx="24" fill="#FFFFFF"/>
+  <path d="M115 86h26M115 102h26M115 118h26" stroke="#9333EA" stroke-width="8" stroke-linecap="round"/>
+  <path d="M196 54l5.6 14.4L216 74l-14.4 5.6L196 94l-5.6-14.4L176 74l14.4-5.6z" fill="#FDE047"/>
+  <path d="M62 84l3.2 8.8L74 96l-8.8 3.2L62 108l-3.2-8.8L50 96l8.8-3.2z" fill="#FDE047" opacity="0.9"/>
+</svg>

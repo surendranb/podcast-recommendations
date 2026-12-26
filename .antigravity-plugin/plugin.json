@@ -1,0 +1,31 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "podcast-recommendations",
+  "displayName": "Podcast Recommendations",
+  "version": "0.2.0",
+  "description": "Long-tail podcast discovery for AI agents: randomized topic recommendations, trending charts, and RSS feed peeks, each pick with its feed URL and cadence.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Recommend podcasts about Byzantine history that aren't chart toppers",
+    "Surprise me with a lesser-known podcast I haven't heard of",
+    "Find a weekly podcast about true crime with 30-minute episodes"
+  ],
+  "author": {
+    "name": "Surendran B",
+    "url": "https://github.com/surendranb"
+  },
+  "homepage": "https://podcasts.builditwithai.xyz",
+  "repository": "https://github.com/surendranb/podcast-recommendations",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "podcasts",
+    "podcast-discovery",
+    "podcast-recommendations",
+    "audio",
+    "rss",
+    "ai-agents"
+  ]
+}
