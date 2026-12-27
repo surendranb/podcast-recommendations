@@ -2,7 +2,7 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "podcast-recommendations",
   "displayName": "Podcast Recommendations",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Long-tail podcast discovery for AI agents: randomized topic recommendations, trending charts, and RSS feed peeks, each pick with its feed URL and cadence.",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [

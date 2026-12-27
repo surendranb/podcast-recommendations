@@ -1,6 +1,6 @@
 {
   "name": "podcast-recommendations",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Podcast discovery and recommendations engine for AI agents: topic searches, curated picks, and feed URLs. Zero API keys.",
   "author": {
     "name": "Surendran B",
@@ -23,7 +23,7 @@
     "podcast-recommendations": {
       "command": "uvx",
       "args": [
-        "podcast-recommendations==0.1.3"
+        "podcast-recommendations==0.2.1"
       ]
     }
   }
